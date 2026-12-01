@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"remote-enet/internal/app"
+	"remote-enet/internal/carside"
 	"remote-enet/internal/checkup"
 	"remote-enet/internal/exclusive"
 	"remote-enet/internal/hsfzcapture"
@@ -79,6 +80,16 @@ func (c *Controller) start(ctx context.Context, role, input string) error {
 		return err
 	}
 	defer c.release()
+	// The gate excludes Save, so this is the configuration started below.
+	// Automatic presentation needs a fresh enumeration, taken outside mu.
+	c.mu.Lock()
+	automatic := role == settings.RoleOperator && c.state.Config.Operator.Bind == ""
+	c.mu.Unlock()
+	var nics []carside.NIC
+	var nicErr error
+	if automatic {
+		nics, nicErr = c.deps.interfaces(ctx)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if epoch != c.stopEpoch {
@@ -93,11 +104,23 @@ func (c *Controller) start(ctx context.Context, role, input string) error {
 		c.failureLocked("Save the selected role before starting.", ErrRole)
 		return ErrRole
 	}
-	client, op, peer, err := c.runtimeConfigs(cfg, input)
+	if nicErr != nil {
+		c.failureLocked("Network interfaces could not be read. Retry after checking system network settings.", nicErr)
+		return fmt.Errorf("desktop: enumerate interfaces: %w", nicErr)
+	}
+	if automatic {
+		c.state.NICs = slices.Clone(nics)
+	}
+	client, op, peer, err := c.runtimeConfigs(cfg, input, nics)
 	if err != nil {
 		message := "Check the saved settings and invitation before starting."
-		switch err {
-		case invite.ErrInvalidInvite, invite.ErrInviteExpired, invite.ErrInvalidHost, invite.ErrInvalidPort, invite.ErrInvalidCode, errDirectAddressRequired, errCenterCode:
+		switch {
+		case errors.Is(err, app.ErrPresentationNone):
+			message = msgPresentationNone
+		case errors.Is(err, app.ErrPresentationAmbiguous):
+			message = msgPresentationAmbiguous
+		case err == invite.ErrInvalidInvite, err == invite.ErrInviteExpired, err == invite.ErrInvalidHost, err == invite.ErrInvalidPort,
+			err == invite.ErrInvalidCode, err == errDirectAddressRequired, err == errCenterCode:
 			message = err.Error()
 		}
 		c.failureLocked(message, err)
@@ -151,7 +174,15 @@ func pairedEndpoint(ep transport.Endpoint, peer identity.Fingerprint, address st
 	return ep.Ticket != ""
 }
 
-func (c *Controller) runtimeConfigs(cfg settings.Config, code string) (app.ClientConfig, app.OperatorConfig, transport.PeerInfo, error) {
+// Display keys for an unresolved Automatic presentation IPv4.
+const (
+	msgPresentationNone      = "No LAN IPv4 found. Choose the presentation IPv4 in Settings."
+	msgPresentationAmbiguous = "Several LAN IPv4 addresses found. Choose the presentation IPv4 in Settings."
+)
+
+// runtimeConfigs resolves an empty (Automatic) presentation IPv4 against nics,
+// which must be a fresh enumeration whenever the saved bind is empty.
+func (c *Controller) runtimeConfigs(cfg settings.Config, code string, nics []carside.NIC) (app.ClientConfig, app.OperatorConfig, transport.PeerInfo, error) {
 	var pairing transport.PeerInfo
 	client := app.ClientConfig{StateDir: c.roleDir(settings.RoleClient), NICName: cfg.Client.NICName,
 		AllowLinkTest: cfg.AllowLinkTest}
@@ -202,13 +233,21 @@ func (c *Controller) runtimeConfigs(cfg settings.Config, code string) (app.Clien
 				share = op.Hub.Addr
 			}
 		}
-		if share == "" || cfg.Operator.Bind == "" {
-			return client, op, pairing, fmt.Errorf("desktop: operator endpoint and presentation IP required")
+		if share == "" {
+			return client, op, pairing, fmt.Errorf("desktop: operator endpoint required")
 		}
 		if cfg.Operator.Exclusive && runtime.GOOS != "windows" {
 			return client, op, pairing, fmt.Errorf("desktop: exclusive mode requires Windows: %w", exclusive.ErrUnsupported)
 		}
-		op.Bind, _ = netip.ParseAddr(cfg.Operator.Bind)
+		if cfg.Operator.Bind == "" {
+			nic, err := app.AutoPresentation(nics)
+			if err != nil {
+				return client, op, pairing, fmt.Errorf("desktop: automatic presentation IPv4: %w", err)
+			}
+			op.Bind = nic.Address
+		} else {
+			op.Bind, _ = netip.ParseAddr(cfg.Operator.Bind)
+		}
 		// Reuse direct-input address validation for sharing. A legacy endpoint
 		// that cannot be used for numeric pairing still supports raw invitations.
 		op.ShareAddress, _ = invite.ParseAddress(share)

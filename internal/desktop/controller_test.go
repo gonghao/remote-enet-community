@@ -580,7 +580,7 @@ func TestStartupPreconditionsRejectBeforeRuntimeAllocation(t *testing.T) {
 		{"operator-with-client-role", clientSettings(), func(c *Controller) error { return c.StartOperator(t.Context()) }},
 		{"client-with-operator-role", operatorSettings(), func(c *Controller) error { return c.StartClient(t.Context(), "") }},
 		{"missing-operator-endpoint", func() settings.Config { cfg := operatorSettings(); cfg.Operator.Endpoint = ""; return cfg }(), func(c *Controller) error { return c.StartOperator(t.Context()) }},
-		{"missing-presentation-IP", func() settings.Config { cfg := operatorSettings(); cfg.Operator.Bind = ""; return cfg }(), func(c *Controller) error { return c.StartOperator(t.Context()) }},
+		{"automatic-presentation-without-LAN", func() settings.Config { cfg := operatorSettings(); cfg.Operator.Bind = ""; return cfg }(), func(c *Controller) error { return c.StartOperator(t.Context()) }},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			c := testController(t, test.cfg, func(d *dependencies) {

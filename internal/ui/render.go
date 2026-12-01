@@ -315,7 +315,6 @@ func (v *View) operatorStartHint() string {
 		addMissing(op.Listen, "Listen address")
 		addMissing(op.Endpoint, "Public endpoint")
 	}
-	addMissing(op.Bind, "Presentation IPv4")
 	if len(missing) > 0 {
 		return v.tr("Complete these settings: %s", strings.Join(missing, " · "))
 	}

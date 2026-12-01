@@ -222,7 +222,6 @@
   "Listen address must be a valid IP or hostname followed by a port.": "Listen address must be a valid IP or hostname followed by a port.",
   "Listening": "Listening",
   "Listening for peer.": "Listening for peer.",
-  "Local IPv4 used by diagnostic tools": "Local IPv4 used by diagnostic tools",
   "Local address": "Local address",
   "Local network interfaces were read successfully.": "Local network interfaces were read successfully.",
   "Local observations": "Local observations",
@@ -499,5 +498,10 @@
   "Waiting on hub": "Waiting on hub",
   "Hub address must include a host and port.": "Hub address must include a host and port.",
   "Enter the full Hub fingerprint.": "Enter the full Hub fingerprint.",
-  "Reload entry": "Reload entry"
+  "Reload entry": "Reload entry",
+  "Presentation IPv4 selection": "Presentation IPv4 selection",
+  "Automatic uses the only LAN IPv4. Loopback, link-local and tunnel addresses are ignored.": "Automatic uses the only LAN IPv4. Loopback, link-local and tunnel addresses are ignored.",
+  "No LAN IPv4 found. Choose the presentation IPv4 in Settings.": "No LAN IPv4 found. Choose the presentation IPv4 in Settings.",
+  "Several LAN IPv4 addresses found. Choose the presentation IPv4 in Settings.": "Several LAN IPv4 addresses found. Choose the presentation IPv4 in Settings.",
+  "Start listening first to generate a numeric code.": "Start listening first to generate a numeric code."
 }

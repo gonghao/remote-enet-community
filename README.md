@@ -41,7 +41,7 @@ CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags mygo_nowebview -o ./bin/re
 CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags mygo_nowebview -o ./bin/renet-operator-macos ./cmd/renet-operator
 ```
 
-Operator 在 Settings 填写公开的 `DDNS:端口` 与本机呈现 IPv4 并保存，返回主页面开始监听、生成邀请，再交给车侧的 Client。Client 通过 Settings 选择车侧网卡并保存，主页面粘贴邀请码、Connect；配对成功记住对端后，后续连接可留空邀请码。网络参数运行中锁定，停止后可改；新界面保留一个 Operator 同时一个 Client 的约束。
+Operator 在 Settings 填写公开的 `DDNS:端口` 并保存；本机呈现 IPv4 默认「自动选择」本机唯一的局域网 IPv4，找到多个或没有时在下拉框中指定。返回主页面开始监听、生成邀请，再交给车侧的 Client。Client 通过 Settings 选择车侧网卡并保存，主页面粘贴邀请码、Connect；配对成功记住对端后，后续连接可留空邀请码。网络参数运行中锁定，停止后可改；新界面保留一个 Operator 同时一个 Client 的约束。
 
 两端的 Settings 顶部提供界面语言：简体中文、繁體中文、English，或跟随系统。切换即时生效并记住选择，运行中也可切换，尚未保存的网络表单会保留。窗口、菜单、操作提示、连接测试、MGU 与抓取界面均有翻译；原始诊断数据、标记注释和机器格式不变。语言偏好独立保存，不更改Settings JSON v1；说明和验证见[多语言](docs/WAVE13.md)。
 

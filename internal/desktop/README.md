@@ -27,7 +27,7 @@ func (*Controller) Close(context.Context) error
 
 State 的字段遵循 `docs/WAVE5.md`。UI 在订阅更新后，先把 `State.Config` 交给 `View.SetConfig`，再调用 `View.SetState`；UI 线程调度与剪贴板由整合入口负责。除 Snapshot/Subscribe 外，操作应由 UI 的异步任务调用，尤其不能在 UI 线程等待连接测试或停止。
 
-`StartClient`/`StartOperator` 返回 nil 表示已准入异步启动，不表示已经连接或监听。请求 ctx 只约束准入，Runtime 使用 New 的父 ctx；请求返回后取消不会停止 Runtime。运行结果从 State 的阶段、Error 和 Runtime.LastError 读取。Operator 启动前要求已保存的 Endpoint、Bind；不支持的平台显式开启 Exclusive 会直接返回 `exclusive.ErrUnsupported`。
+`StartClient`/`StartOperator` 返回 nil 表示已准入异步启动，不表示已经连接或监听。请求 ctx 只约束准入，Runtime 使用 New 的父 ctx；请求返回后取消不会停止 Runtime。运行结果从 State 的阶段、Error 和 Runtime.LastError 读取。Operator 启动前要求已保存的 Endpoint；Bind 为空表示 Automatic，启动时在状态锁外重新枚举网卡，用 `app.AutoPresentation` 解析出唯一地址交给 Presenter，并把这次枚举写入 `State.NICs`。无候选或有多个候选时在分配 Runtime 前失败，Error 为可本地化的固定文案。CLI `renetd operator --bind` 仍必填。不支持的平台显式开启 Exclusive 会直接返回 `exclusive.ErrUnsupported`。
 
 `Options.FixedRole` 为空时保留通用库行为；固定应用只允许 `client` 或 `operator`。固定模式使用 `settings.DefaultPathsForRole` 补全缺省路径，ConfigPath、StateDir 仍可分别显式覆盖。文件不存在才使用对应角色的默认配置；存在文件继续严格解码，角色不匹配返回可匹配的 `ErrRole`，不静默改角色或重写文件。Save 不得改变固定角色，错误角色的启动、Client 生成邀请均被拒绝。两端配置各自保存，StateDir 保持同一个根目录，再由控制器附加角色目录；不自动导入旧 shared settings.json，不迁移或删除既有配置、身份和信任记录，JSON v1 schema 不变。
 

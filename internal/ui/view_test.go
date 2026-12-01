@@ -188,11 +188,11 @@ func TestSaveAcknowledgementAndPeerMerge(t *testing.T) {
 	if v.submitted == nil || starts != 0 || !tt.HasText("Saving settings") {
 		t.Fatal("an old configuration acknowledged a new save")
 	}
-	input(t, tt, "Presentation IPv4", "127.0.0.3")
+	input(t, tt, "Listen address", "0.0.0.0:47100")
 	v.SetConfig(requests[0])
 	v.SetState(State{Notice: "Settings saved."})
 	tt.Frame()
-	if v.submitted != nil || !v.dirty() || v.draft.Operator.Bind != "127.0.0.3" {
+	if v.submitted != nil || !v.dirty() || v.draft.Operator.Listen != "0.0.0.0:47100" {
 		t.Fatal("save acknowledgement discarded newer edits")
 	}
 	click(t, tt, "Save settings")

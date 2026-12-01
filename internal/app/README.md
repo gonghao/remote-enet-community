@@ -30,6 +30,14 @@ func carside.SelectNICFrom(nics []carside.NIC, name string, addr netip.Addr) (ca
 
 `carside.ErrNICUnavailable` 表示选择的地址暂不可用，可等待；`carside.ErrNICAmbiguous` 表示有多个候选，需要明确选择。现有 `SelectNIC` 使用同一规则。
 
+Operator 呈现地址的 Automatic 解析：
+
+```go
+func AutoPresentation(nics []carside.NIC) (carside.NIC, error) // ErrPresentationNone / ErrPresentationAmbiguous
+```
+
+候选为单播 IPv4，排除回环、link-local（169.254/16）、前缀长于 /30 的地址（本应用的 TUN 固定为 /32，点对点 VPN 也被排除）以及 198.18.0.0/15 与三个 TEST-NET 段（`tunadapter.OpenAuto` 的本地地址来源，也是常见代理 TUN 网段）。同一地址出现多次只算一个；恰好一个候选才成功。`OperatorConfig.Bind` 仍必须是具体地址，解析由桌面控制器在启动前完成。
+
 ## 连接与恢复
 
 - `ClientConfig` 接受邀请码、UTF-8 邀请文件（支持 BOM）、已配对指纹或 `DirectPair`，每次选择一项。原始邀请成功握手后保存对端，重连时清除 token。

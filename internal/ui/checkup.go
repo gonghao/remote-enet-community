@@ -77,6 +77,9 @@ func (v *View) checksPage(c *ui.Context) {
 		v.card(c.Key(i), title, "", func() {
 			ui.Text(c, v.tr("%s · %d ms", v.tr(checkStatus(f.Status)), max(0, f.Duration.Milliseconds()))).FontSize(11).Bold().TextColor(color)
 			ui.Text(c, v.tr(checkHint(f.Code, v.role))).FontSize(11)
+			if f.ID == "presentation_adapter" && report.Presentation.IsValid() {
+				v.value(c, "Presentation IPv4", report.Presentation.String())
+			}
 		})
 	}
 }
@@ -149,6 +152,12 @@ func checkHint(code, role string) string {
 		return "Network interfaces could not be read. Retry after checking system network settings."
 	case "adapter_selected":
 		return "The saved adapter selection is currently available."
+	case "presentation_automatic":
+		return presentationAutomaticHint
+	case "presentation_ambiguous":
+		return presentationAmbiguous
+	case "presentation_none":
+		return presentationNone
 	case "adapter_ambiguous":
 		return "Several link-local adapters match. Choose a specific adapter and IPv4 on the session page."
 	case "adapter_unavailable":

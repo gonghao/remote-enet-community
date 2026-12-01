@@ -7,7 +7,7 @@
 `New(initial, actions)` 将 `initial.Role` 固定为视图的应用角色，整个生命周期内不提供角色选择入口。`SetConfig` 收到角色不匹配的配置时整份忽略，不替换表单、保存基线或待确认提交。
 
 - Client：宿主窗口固定为 440×700 DIP，不可调整大小或最大化；工作区不足时收紧，不低于 420×480 DIP。首页将网卡选择和刷新放在同一行，邀请码和连接按钮各占一行。下方是两列指标，以及一张含 Vehicle / Connection / Session 三节的详情卡片。记住的 Peer、测试偏好与连接测试放在 Settings。
-- Operator：宿主初始窗口 1080×760，最小 900×620。主页面呈现一个当前 Client，包含同组指标与车辆/链路信息、实际呈现端口与独占状态、Start listening / End session、邀请生成/复制、连接测试与结果。监听、公开端点、呈现 IP/端口和独占偏好放在 Settings。初始配置缺少公开端点或呈现 IP 时直接打开 Settings。
+- Operator：宿主初始窗口 1080×760，最小 900×620。主页面呈现一个当前 Client，包含同组指标与车辆/链路信息、实际呈现端口与独占状态、Start listening / End session、邀请生成/复制、连接测试与结果。监听、公开端点、呈现 IP/端口和独占偏好放在 Settings。初始配置缺少公开端点时直接打开 Settings；呈现 IP 留空表示 Automatic，不算缺项。未监听时数字码按钮旁提示需先开始监听。
 - Settings 与 Log 是独立页面。两端主窗口均无系统框，固定页眉可拖动窗口，`Settings`、`Log` 与 `Back to session` 的访问名称唯一；可从已滚到底部的日志直接返回会话。首次打开时，两端的初始尺寸按主屏工作区收紧，保留最小尺寸。Client 在 440×700 DIP、100% 缩放下可完整显示空闲和已连接状态的首页及一条网卡刷新提示，headless 回归测试要求内容底部留出至少 24 DIP。小窗口或放大界面时可纵向滚动，Client 的逻辑宽度低于 360 DIP 时指标排列为一列。
 - Log 按输入 Events 数组由旧到新的约定倒序呈现，最多 200 条；不放在日常操作页面。
 
@@ -60,6 +60,7 @@ view.SetState(ui.State{
 - 点击后立即锁住对应请求。旧 Error、无关错误和其他动作的 Complete 不会解除等待。Connect / Listen、Refresh、Stop、Test、Invite 分别持有等待标记；Running/Stopping/Testing、匹配 Config 和新非空 Invitation 可按成功状态解除等待。生成中仅清空旧邀请码不会解除生成等待。
 - 运行、开始和停止期间禁止网络设置及偏好编辑；Settings 可查看，连接测试仍按实际连接和保存偏好准入。停止后修改配置，明确 Save 后在下一次启动生效。
 - Client 会话首页的网卡下拉显示名称和 IPv4，选择后立即提交这两个字段；Automatic 清空两个字段。提交以已保存配置为基线，Settings 中其他未保存的编辑保留在草稿里。运行中或有保存在途时禁用网卡下拉。刷新或固定网卡消失时保留原选择，只固定名称或 IP 的配置也会保留。歧义交由 app 判断。
+- Operator Settings 的呈现 IPv4 是下拉框，选项来自宿主已枚举的 `State.NICs`：首项 Automatic（`bind` 为空），其后是全部 IPv4，含回环与 link-local 以便显式选择。已保存地址不在当前列表时显示为「（已保存的选择）」并保持选中。Automatic 的解析与运行时共用 `app.AutoPresentation`，下拉框显示其当前结果，歧义或无候选时给出提示。选择只修改草稿，需随 Settings 一并保存。
 - Client 支持系统粘贴/手动输入；controller 接受启动后清空临时邀请码。Operator 输出为只读单行编辑器，长码水平滚动、不撑宽布局；仅显式 Copy 才触发复制。邀请码不进入 Config、Events 或指标。传入的 Events、Notice、Error 应由 controller 保证不含凭据。
 
 保留动作访问名称：`Connect client`、`Start operator`、`Stop runtime`、`Generate invitation`、`Copy invitation`、`Test connection`、`Save settings`、`Refresh adapters`、`Quit Remote ENET`。输入框通过原生 Field 绑定标题，错误和阶段使用无障碍实时区域。Windows UIA 实机验收由整合器负责。

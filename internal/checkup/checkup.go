@@ -50,6 +50,9 @@ type Report struct {
 	StartedAt, FinishedAt        time.Time
 	Complete, Canceled, TimedOut bool
 	Findings                     []Finding
+	// Presentation is the Operator presentation IPv4 found by the
+	// presentation_adapter check. It is for local display only; JSON omits it.
+	Presentation netip.Addr
 }
 
 // Input is borrowed only for Run. PeerCode is a fixed locator result, and
@@ -200,22 +203,37 @@ func run(ctx context.Context, in Input, b backend) Report {
 				if interfaceErr != nil {
 					return Skipped, "interfaces_failed"
 				}
+				automatic := !bind.IsValid()
+				if automatic && in.Running && in.Runtime.Diagnostic.Addr().Is4() {
+					// A running Automatic presenter keeps the address it resolved at start.
+					bind = in.Runtime.Diagnostic.Addr()
+				} else if automatic {
+					nic, err := app.AutoPresentation(nics)
+					switch {
+					case errors.Is(err, app.ErrPresentationAmbiguous):
+						return Failed, "presentation_ambiguous"
+					case err != nil:
+						return Failed, "presentation_none"
+					}
+					bind, present, r.Presentation = nic.Address, true, nic.Address
+					return Pass, "presentation_automatic"
+				}
 				for _, nic := range nics {
 					if nic.Address == bind {
-						present = true
+						present, r.Presentation = true, bind
 						return Pass, "adapter_selected"
 					}
 				}
 				return Failed, "adapter_unavailable"
 			})
 			for _, item := range []struct {
-				id, network, address string
-				requiresBind         bool
+				id, network string
+				port        int
 			}{
-				{"hub_port", "tcp", in.Config.Operator.Listen, false},
-				{"diagnostic_port", "tcp4", net.JoinHostPort(bind.String(), strconv.Itoa(in.Config.Operator.DiagnosticPort)), true},
-				{"control_port", "tcp4", net.JoinHostPort(bind.String(), strconv.Itoa(in.Config.Operator.ControlPort)), true},
-				{"discovery_port", "udp4", net.JoinHostPort(bind.String(), strconv.Itoa(in.Config.Operator.DiscoveryPort)), true},
+				{"hub_port", "tcp", 0},
+				{"diagnostic_port", "tcp4", in.Config.Operator.DiagnosticPort},
+				{"control_port", "tcp4", in.Config.Operator.ControlPort},
+				{"discovery_port", "udp4", in.Config.Operator.DiscoveryPort},
 			} {
 				if item.id == "hub_port" && in.Config.Operator.Mode == "hub" {
 					pin, _ := identity.ParseFingerprint(in.Config.Operator.Hub.FP)
@@ -226,12 +244,16 @@ func run(ctx context.Context, in Input, b backend) Report {
 					if in.Running {
 						return Skipped, "runtime_active"
 					}
-					if item.requiresBind && !present {
-						return Skipped, "adapter_unavailable"
+					address := in.Config.Operator.Listen
+					if item.port != 0 {
+						if !present {
+							return Skipped, "adapter_unavailable"
+						}
+						address = net.JoinHostPort(bind.String(), strconv.Itoa(item.port))
 					}
 					probe, cancel := context.WithTimeout(ctx, time.Second)
 					defer cancel()
-					if err := b.port(probe, item.network, item.address); err != nil {
+					if err := b.port(probe, item.network, address); err != nil {
 						return Failed, networkCode(err)
 					}
 					return Pass, "port_available"

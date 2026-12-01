@@ -16,6 +16,7 @@ var findingIDs = map[string]bool{
 var findingCodes = map[string]bool{
 	"hub_identity_mismatch": true, "tls_failed": true, "hub_verified": true, "settings_invalid": true, "settings_valid": true, "interfaces_failed": true, "interfaces_available": true,
 	"adapter_ambiguous": true, "adapter_unavailable": true, "adapter_selected": true,
+	"presentation_automatic": true, "presentation_ambiguous": true, "presentation_none": true,
 	"pairing_missing": true, "pairing_invalid": true, "pairing_unavailable": true, "invite_invalid": true,
 	"peer_available": true, "endpoint_invalid": true, "literal_address": true, "dns_resolved": true,
 	"dns_empty": true, "endpoint_limit": true, "tcp_reachable": true, "socket_close_failed": true,

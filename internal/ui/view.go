@@ -135,7 +135,7 @@ type View struct {
 func New(initial settings.Config, actions Actions) *View {
 	v := &View{actions: actions, role: initial.Role, saved: initial}
 	v.resetDraft(initial)
-	if initial.Role == settings.RoleOperator && (initial.Operator.Mode != "hub" && initial.Operator.Endpoint == "" || initial.Operator.Bind == "") {
+	if initial.Role == settings.RoleOperator && (initial.Operator.Mode != "hub" && initial.Operator.Endpoint == "") {
 		v.page = settingsPage
 	}
 	return v
@@ -287,7 +287,7 @@ func (v *View) canConnect() bool {
 }
 
 func (v *View) canListen() bool {
-	return v.actions.Listen != nil && v.ready() && (v.saved.Operator.Mode == "hub" || v.saved.Operator.Listen != "" && v.saved.Operator.Endpoint != "") && v.saved.Operator.Bind != ""
+	return v.actions.Listen != nil && v.ready() && (v.saved.Operator.Mode == "hub" || v.saved.Operator.Listen != "" && v.saved.Operator.Endpoint != "")
 }
 
 func (v *View) canInvite() bool {

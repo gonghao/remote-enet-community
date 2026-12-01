@@ -222,7 +222,6 @@
   "Listen address must be a valid IP or hostname followed by a port.": "监听地址必须是有效 IP 或主机名，并包含端口。",
   "Listening": "正在监听",
   "Listening for peer.": "正在等待对端连接。",
-  "Local IPv4 used by diagnostic tools": "诊断工具使用的本机 IPv4",
   "Local address": "本地地址",
   "Local network interfaces were read successfully.": "已成功读取本地网络接口。",
   "Local observations": "本地测量",
@@ -499,5 +498,10 @@
   "Waiting on hub": "已在 Hub 等待",
   "Hub address must include a host and port.": "Hub 地址必须包含主机和端口。",
   "Enter the full Hub fingerprint.": "请输入完整的 Hub 指纹。",
-  "Reload entry": "重新加载条目"
+  "Reload entry": "重新加载条目",
+  "Presentation IPv4 selection": "选择本机呈现 IPv4",
+  "Automatic uses the only LAN IPv4. Loopback, link-local and tunnel addresses are ignored.": "自动选择使用本机唯一的局域网 IPv4，忽略回环、链路本地和隧道地址。",
+  "No LAN IPv4 found. Choose the presentation IPv4 in Settings.": "未找到局域网 IPv4，请在设置中选择本机呈现 IPv4。",
+  "Several LAN IPv4 addresses found. Choose the presentation IPv4 in Settings.": "找到多个局域网 IPv4，请在设置中选择本机呈现 IPv4。",
+  "Start listening first to generate a numeric code.": "请先开始监听，再生成数字码。"
 }

@@ -136,6 +136,61 @@ func TestOperatorIdleProbesAndRunningIsolation(t *testing.T) {
 	}
 }
 
+func TestOperatorAutomaticPresentation(t *testing.T) {
+	lan := carside.NIC{Name: "Ethernet", Address: netip.MustParseAddr("192.168.1.10"), Prefix: netip.MustParsePrefix("192.168.1.0/24")}
+	wifi := carside.NIC{Name: "Wi-Fi", Address: netip.MustParseAddr("192.168.1.20"), Prefix: netip.MustParsePrefix("192.168.1.0/24")}
+	loopback := carside.NIC{Name: "lo", Address: netip.MustParseAddr("127.0.0.1"), Prefix: netip.MustParsePrefix("127.0.0.0/8")}
+	for _, tc := range []struct {
+		name   string
+		nics   []carside.NIC
+		status Status
+		code   string
+		want   netip.Addr
+	}{
+		{"single LAN", []carside.NIC{loopback, lan}, Pass, "presentation_automatic", lan.Address},
+		{"ambiguous", []carside.NIC{lan, wifi}, Failed, "presentation_ambiguous", netip.Addr{}},
+		{"none", []carside.NIC{loopback}, Failed, "presentation_none", netip.Addr{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b, in := fakeBackend(t), operatorInput()
+			in.Config.Operator.Bind = ""
+			b.interfaces = func() ([]carside.NIC, error) { return tc.nics, nil }
+			var ports []string
+			b.port = func(_ context.Context, network, address string) error {
+				ports = append(ports, network+" "+address)
+				return nil
+			}
+			r := run(t.Context(), in, b)
+			f := finding(t, r, "presentation_adapter", 0)
+			if f.Status != tc.status || f.Code != tc.code || r.Presentation != tc.want {
+				t.Fatalf("presentation finding %+v, address %v", f, r.Presentation)
+			}
+			if !tc.want.IsValid() {
+				if len(ports) != 1 || finding(t, r, "diagnostic_port", 0).Code != "adapter_unavailable" {
+					t.Fatalf("unresolved presentation probed ports: %v", ports)
+				}
+				return
+			}
+			if len(ports) != 4 || ports[1] != "tcp4 192.168.1.10:6801" {
+				t.Fatalf("ports did not use the resolved address: %v", ports)
+			}
+			data, err := JSON(r)
+			if err != nil || strings.Contains(string(data), "192.168.1.10") || !strings.Contains(string(data), "presentation_automatic") {
+				t.Fatalf("report leaked the address or lost the code: %s %v", data, err)
+			}
+		})
+	}
+	b, in := fakeBackend(t), operatorInput()
+	in.Config.Operator.Bind = ""
+	in.Running, in.Runtime.Phase = true, app.PhaseListening
+	in.Runtime.Diagnostic = netip.MustParseAddrPort("192.168.1.10:6801")
+	b.interfaces = func() ([]carside.NIC, error) { return []carside.NIC{lan, wifi}, nil }
+	r := run(t.Context(), in, b)
+	if f := finding(t, r, "presentation_adapter", 0); f.Code != "adapter_selected" || r.Presentation != lan.Address {
+		t.Fatalf("running Automatic presenter was re-resolved: %+v %v", f, r.Presentation)
+	}
+}
+
 func TestKnownMGURoutesAndPermissionAreReadOnly(t *testing.T) {
 	b, in := fakeBackend(t), operatorInput()
 	calls := 0

@@ -38,9 +38,13 @@ func TestFixedRoleAcrossPagesAndConfigUpdates(t *testing.T) {
 			openSettings(t, tt)
 			assertRoleControls(t, tt, role)
 			for _, label := range []string{"Adapter selection", "Refresh adapters"} {
-				if _, found := tt.Find(label); found {
+				// Operator Settings refreshes adapters for the presentation IPv4.
+				if _, found := tt.Find(label); found && (role == settings.RoleClient || label == "Adapter selection") {
 					t.Errorf("%s Settings exposed %q", role, label)
 				}
+			}
+			if _, found := tt.Find("Presentation IPv4 selection"); found != (role == settings.RoleOperator) {
+				t.Errorf("%s Settings presentation selector visibility: %t", role, found)
 			}
 			click(t, tt, "Allow peer connection tests")
 			click(t, tt, "Save settings")
@@ -76,7 +80,7 @@ func assertRoleControls(t *testing.T, tt *ui.Tester, role string) {
 	if role == settings.RoleClient {
 		absent = append(absent, "Start operator", "Generate invitation", "Copy invitation", "Generated invitation", "Public endpoint", "Exclusive diagnostic tool access")
 	} else {
-		absent = append(absent, "Connect client", "Invite or address:port and code", "Adapter selection", "Refresh adapters")
+		absent = append(absent, "Connect client", "Invite or address:port and code", "Adapter selection")
 	}
 	for _, label := range absent {
 		if _, found := tt.Find(label); found {

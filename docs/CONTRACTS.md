@@ -429,6 +429,8 @@ type HTTPError struct { StatusCode int; Code string }
 
 ### `internal/app`、`internal/desktop`、`cmd/renetd`
 
+> 2026-12-01 增补：桌面 Operator 的 `operator.bind` 留空表示 Automatic，不再是缺项。`app.AutoPresentation(nics)` 是唯一解析规则（见 `internal/app/README.md`），由 `desktop` 启动时对新枚举调用、UI 下拉框和 `checkup` 的 `presentation_adapter`（新增代码 `presentation_automatic` / `presentation_ambiguous` / `presentation_none`；解析出的地址只在 `Report.Presentation` 供本地显示，不进入 JSON）共用。`renetd operator --bind` 仍必填，settings JSON v1 不变。
+
 ```go
 type HubConfig struct { Addr string; FP identity.Fingerprint }
 // OperatorConfig.Hub *HubConfig（非 nil 时 Listen 必须为空）；InviteConfig.Hub *HubConfig

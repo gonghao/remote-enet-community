@@ -222,7 +222,6 @@
   "Listen address must be a valid IP or hostname followed by a port.": "接聽位址必須是有效 IP 或主機名稱，並包含連接埠。",
   "Listening": "接聽中",
   "Listening for peer.": "正在等候對端連線。",
-  "Local IPv4 used by diagnostic tools": "診斷工具使用的本機 IPv4",
   "Local address": "本機位址",
   "Local network interfaces were read successfully.": "已成功讀取本機網路介面。",
   "Local observations": "本機測量",
@@ -499,5 +498,10 @@
   "Waiting on hub": "已在 Hub 等待",
   "Hub address must include a host and port.": "Hub 位址必須包含主機和連接埠。",
   "Enter the full Hub fingerprint.": "請輸入完整的 Hub 指紋。",
-  "Reload entry": "重新載入條目"
+  "Reload entry": "重新載入條目",
+  "Presentation IPv4 selection": "選擇本機呈現 IPv4",
+  "Automatic uses the only LAN IPv4. Loopback, link-local and tunnel addresses are ignored.": "自動選擇使用本機唯一的區域網路 IPv4，忽略回送、連結本機與通道位址。",
+  "No LAN IPv4 found. Choose the presentation IPv4 in Settings.": "找不到區域網路 IPv4，請在設定中選擇本機呈現 IPv4。",
+  "Several LAN IPv4 addresses found. Choose the presentation IPv4 in Settings.": "找到多個區域網路 IPv4，請在設定中選擇本機呈現 IPv4。",
+  "Start listening first to generate a numeric code.": "請先開始接聽，再產生數字碼。"
 }

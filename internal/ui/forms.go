@@ -1,11 +1,20 @@
 package ui
 
 import (
+	"errors"
 	"net/netip"
 
 	"github.com/egoist/mygo/ui"
 
+	"remote-enet/internal/app"
 	"remote-enet/internal/carside"
+)
+
+// Display keys shared by Settings, connection checks and start failures.
+const (
+	presentationAutomaticHint = "Automatic uses the only LAN IPv4. Loopback, link-local and tunnel addresses are ignored."
+	presentationNone          = "No LAN IPv4 found. Choose the presentation IPv4 in Settings."
+	presentationAmbiguous     = "Several LAN IPv4 addresses found. Choose the presentation IPv4 in Settings."
 )
 
 func (v *View) field(c *ui.Context, label, placeholder string, value *string, disabled bool) {
@@ -149,8 +158,93 @@ func (v *View) issuerControls(c *ui.Context) {
 	})
 }
 
+type bindChoice struct {
+	address, label string
+}
+
+// bindChoices offers every enumerated IPv4, including loopback and link-local
+// for explicit selection. Saved addresses that disappeared stay selected.
+func (v *View) bindChoices() ([]bindChoice, int) {
+	automatic := v.tr("Automatic")
+	if nic, err := app.AutoPresentation(v.state.NICs); err == nil {
+		automatic += " · " + nic.Address.String()
+	}
+	choices := []bindChoice{{label: automatic}}
+	seen := map[string]bool{"": true}
+	for _, nic := range v.state.NICs {
+		if address := nic.Address.String(); nic.Address.Is4() && !seen[address] {
+			seen[address] = true
+			choices = append(choices, bindChoice{address, nicLabel(nic)})
+		}
+	}
+	for _, address := range []string{v.saved.Operator.Bind, v.draft.Operator.Bind} {
+		if !seen[address] {
+			seen[address] = true
+			label := address
+			if address == v.saved.Operator.Bind {
+				label += " " + v.tr("(saved selection)")
+			}
+			choices = append(choices, bindChoice{address, label})
+		}
+	}
+	selected := 0
+	for i, choice := range choices {
+		if choice.address == v.draft.Operator.Bind {
+			selected = i
+			break
+		}
+	}
+	return choices, selected
+}
+
+func (v *View) presentationSelect(c *ui.Context) {
+	choices, selected := v.bindChoices()
+	ui.Field(c, v.tr("Presentation IPv4"), func() {
+		ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
+			sel := ui.SelectBase(c.Key("presentation"), &selected)
+			sel.Trigger.Label(v.tr("Presentation IPv4 selection")).Disabled(v.locked()).Grow(1).MinWidth(0).Height(32).Padding(c.Theme().Space(1.5), c.Theme().Space(3.5)).Background(inputSurface).Border(1, controlStroke).Radius(0).
+				Tooltip(v.tr(presentationAutomaticHint)).Children(func() {
+				ui.Text(c, choices[selected].label).Grow(1).MinWidth(0).SingleLine().TruncateMiddle()
+				selectChevron(c)
+			})
+			sel.Popup(func(popup ui.Element) {
+				popup.Padding(4).Background(panel).Border(1, line).Radius(0).MaxHeight(240)
+				ui.Scroll(c).FillWidth().MaxHeight(230).Children(func() {
+					for i, choice := range choices {
+						item := sel.Item(i).Padding(8, 12).Radius(0)
+						if item.Highlighted() {
+							item.Background(c.Theme().Accent).TextColor(c.Theme().AccentText)
+						}
+						item.Children(func() { ui.Text(c, choice.label).SingleLine().TruncateMiddle() })
+					}
+				})
+			})
+			if !v.locked() && sel.Trigger.Changed() {
+				v.draft.Operator.Bind = choices[selected].address
+			}
+			refresh := v.tr("Refresh adapters")
+			if ui.Button(c.Key("refresh-presentation"), "↻").Label(refresh).Tooltip(refresh).Size(32, 32).Padding(0).Shrink(0).
+				Disabled(v.locked() || v.refreshing || v.actions.Refresh == nil).Clicked() {
+				v.refreshing = true
+				v.actions.Refresh()
+			}
+		})
+	}).FillWidth().MinWidth(0).FontSize(12)
+	if v.draft.Operator.Bind != "" {
+		return
+	}
+	message, color := presentationAutomaticHint, muted
+	switch _, err := app.AutoPresentation(v.state.NICs); {
+	case errors.Is(err, app.ErrPresentationAmbiguous):
+		message, color = presentationAmbiguous, amber
+	case err != nil:
+		message, color = presentationNone, amber
+	}
+	ui.Text(c, v.tr(message)).FontSize(11).TextColor(color).Role(ui.RoleStatus)
+}
+
 func (v *View) presentationForm(c *ui.Context) {
-	v.field(c, "Presentation IPv4", "Local IPv4 used by diagnostic tools", &v.draft.Operator.Bind, v.locked())
+	v.presentationSelect(c)
 	ui.Grid(c).Columns(3).FillWidth().Gap(12).Children(func() {
 		for i, label := range []string{"Diagnostic TCP", "Control TCP", "Discovery UDP"} {
 			v.field(c, label, "1–65535", &v.ports[i], v.locked())

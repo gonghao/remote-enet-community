@@ -57,7 +57,7 @@ func TestMissingHubSettingsHint(t *testing.T) {
 	v := New(cfg, Actions{})
 	v.page = sessionPage
 	tt := ui.NewTester(v.Render, 1080, 760)
-	if !tt.HasText("Complete these settings: Hub address · Hub fingerprint · Presentation IPv4") {
+	if !tt.HasText("Complete these settings: Hub address · Hub fingerprint") {
 		t.Fatal("missing Hub settings hint")
 	}
 }

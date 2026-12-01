@@ -50,6 +50,11 @@ func (v *View) numericCodeControls(c *ui.Context) {
 			code, color = secret[:4]+" "+secret[4:], c.Theme().Text
 		}
 		ui.Text(c, code).Font("monospace").FontSize(16).TextColor(color).Shrink(0)
+		if !v.state.Running {
+			// Shares the code row so the idle Operator page keeps its height.
+			hint := v.tr("Start listening first to generate a numeric code.")
+			ui.Text(c, hint).Grow(1).MinWidth(0).SingleLine().Tooltip(hint).FontSize(11).TextColor(muted).Role(ui.RoleStatus)
+		}
 		if current {
 			seconds := int(max(0, time.Until(status.ExpiresAt).Round(time.Second)) / time.Second)
 			ui.Text(c, v.tr("Expires in %s", fmt.Sprintf("%d:%02d", seconds/60, seconds%60))).Font("monospace").FontSize(11).TextColor(muted)
